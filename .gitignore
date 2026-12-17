@@ -1,0 +1,90 @@
+# .gitignore for Liberian Pulse
+
+# ===================================
+# Next.js / Node
+# ===================================
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# ===================================
+# Environment Variables
+# ===================================
+.env
+.env.local
+.env*.local
+.vercel
+
+# ===================================
+# Logs
+# ===================================
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# ===================================
+# OS Files
+# ===================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ===================================
+# IDE / Editor
+# ===================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ===================================
+# Python
+# ===================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+env/
+*.egg-info/
+
+# ===================================
+# Data Files (IMPORTANT!)
+# ===================================
+# Keep the data directory but ignore all CSV files EXCEPT the latest ones
+data/*.csv
+!data/audiomack_artists_*.csv
+!data/audiomack_tracks_*.csv
+# !data/audiomack_artists_latest.csv
+# !data/audiomack_tracks_latest.csv
+
+# Keep .gitkeep to preserve the directory
+!data/.gitkeep
+
+# ===================================
+# Testing
+# ===================================
+coverage/
+.nyc_output/
+*.lcov
+
+# ===================================
+# Misc
+# ===================================
+.cache/
+.temp/
+.tmp/
