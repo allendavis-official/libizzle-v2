@@ -1,184 +1,78 @@
-// app/api/tracks/route.js - UPDATED FOR L-I-BIZZLE WITH ALBUM ART
-
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
-import Papa from "papaparse";
+import { getSupabaseAdmin } from "@/lib/supabase";
 
-// 🔧 CRITICAL: Disable all caching for dynamic data
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const USE_GITHUB_RAW = process.env.USE_GITHUB_RAW === "true";
-const GITHUB_REPO = process.env.GITHUB_REPO;
-const GITHUB_BRANCH = process.env.GITHUB_BRANCH || "main";
-
 export async function GET() {
   try {
-    if (USE_GITHUB_RAW && GITHUB_REPO) {
-      return await fetchFromGitHub();
-    }
-    return await fetchFromLocalFiles();
-  } catch (error) {
-    console.error("Error fetching track data:", error);
-    return NextResponse.json(
-      {
-        error: "Failed to load track data",
-        message: error.message,
-      },
-      { status: 500 }
-    );
-  }
-}
+    const supabase = getSupabaseAdmin();
 
-async function fetchFromGitHub() {
-  try {
-    const baseUrl = `https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/data/`;
-    const filename = "audiomack_tracks_latest.csv";
-    const url = baseUrl + filename;
+    let allTracks = [];
+    let from = 0;
+    const pageSize = 1000;
 
-    console.log("Fetching tracks from GitHub:", url);
+    while (true) {
+      const { data, error } = await supabase
+        .from("tracks")
+        .select("*")
+        .order("plays", { ascending: false, nullsFirst: false })
+        .range(from, from + pageSize - 1);
 
-    // 🔧 CRITICAL: Add cache-busting and no-cache headers
-    const response = await fetch(url, {
-      cache: "no-store", // Never cache
-      headers: {
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-        Pragma: "no-cache",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`GitHub fetch failed: ${response.status}`);
-    }
-
-    const csvText = await response.text();
-    const parsed = Papa.parse(csvText, {
-      header: true,
-      skipEmptyLines: true,
-    });
-
-    // Process tracks - NOW WITH ALBUM ART
-    const processedTracks = parsed.data.map((row) => ({
-      timestamp: row.timestamp,
-      artist_name: row.artist_name,
-      track_title: row.track_title,
-      track_url: row.track_url,
-      album_art: row.album_art || "N/A", // 🖼️ NEW FIELD
-      plays: row.plays,
-      likes: row.likes,
-      reposts: row.reposts,
-      playlist_adds: row.playlist_adds,
-      release_date: row.release_date,
-      engagement_rate: calculateEngagementRate(
-        row.plays,
-        row.likes,
-        row.reposts
-      ),
-    }));
-
-    return NextResponse.json(
-      {
-        tracks: processedTracks,
-        filename: filename,
-        lastUpdated: new Date().toISOString(),
-        source: "github",
-        totalTracks: processedTracks.length,
-      },
-      {
-        headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-          Pragma: "no-cache",
-          Expires: "0",
-        },
+      if (error) {
+        throw error;
       }
-    );
-  } catch (error) {
-    console.error("GitHub fetch error:", error);
-    throw error;
-  }
-}
 
-async function fetchFromLocalFiles() {
-  const dataDir = path.join(process.cwd(), "data");
+      allTracks = allTracks.concat(data || []);
 
-  if (!fs.existsSync(dataDir)) {
-    return NextResponse.json({
-      tracks: [],
-      message: "No data directory found.",
-      source: "local",
-    });
-  }
+      if (!data || data.length < pageSize) {
+        break;
+      }
 
-  const files = fs
-    .readdirSync(dataDir)
-    .filter(
-      (file) => file.startsWith("audiomack_tracks_") && file.endsWith(".csv")
-    )
-    .sort()
-    .reverse();
-
-  if (files.length === 0) {
-    return NextResponse.json({
-      tracks: [],
-      message: "No track CSV files found.",
-      source: "local",
-    });
-  }
-
-  const latestFile = files[0];
-  const filePath = path.join(dataDir, latestFile);
-  const fileContent = fs.readFileSync(filePath, "utf-8");
-
-  const parsed = Papa.parse(fileContent, {
-    header: true,
-    skipEmptyLines: true,
-  });
-
-  // Process tracks - NOW WITH ALBUM ART
-  const processedTracks = parsed.data.map((row) => ({
-    timestamp: row.timestamp,
-    artist_name: row.artist_name,
-    track_title: row.track_title,
-    track_url: row.track_url,
-    album_art: row.album_art || "N/A", // 🖼️ NEW FIELD
-    plays: row.plays,
-    likes: row.likes,
-    reposts: row.reposts,
-    playlist_adds: row.playlist_adds,
-    release_date: row.release_date,
-    engagement_rate: calculateEngagementRate(row.plays, row.likes, row.reposts),
-  }));
-
-  return NextResponse.json(
-    {
-      tracks: processedTracks,
-      filename: latestFile,
-      lastUpdated: fs.statSync(filePath).mtime,
-      source: "local",
-      totalTracks: processedTracks.length,
-    },
-    {
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-        Pragma: "no-cache",
-        Expires: "0",
-      },
+      from += pageSize;
     }
-  );
-}
 
-function calculateEngagementRate(plays, likes, reposts) {
-  const p = parseInt(plays) || 0;
-  const l = parseInt(likes) || 0;
-  const r = parseInt(reposts) || 0;
+    const tracks = allTracks.map((track) => {
+      const plays = Number(track.plays) || 0;
+      const likes = Number(track.likes) || 0;
+      const reposts = Number(track.reposts) || 0;
+      const playlistAdds = Number(track.playlist_adds) || 0;
 
-  if (p === 0) return "0.00";
+      const engagementRate =
+        plays > 0 ? ((likes + reposts + playlistAdds) / plays) * 100 : 0;
 
-  const engagement = ((l + r) / p) * 100;
-  return engagement.toFixed(2);
-}
+      return {
+        ...track,
+        timestamp: track.last_scraped_at || track.last_seen_at,
+        engagement_rate: engagementRate,
+      };
+    });
 
-export async function HEAD() {
-  return new Response(null, { status: 200 });
+    const lastUpdated = tracks.reduce((latest, track) => {
+      const timestamp = track.last_scraped_at || track.last_seen_at;
+
+      if (!timestamp) return latest;
+
+      if (!latest || new Date(timestamp) > new Date(latest)) {
+        return timestamp;
+      }
+
+      return latest;
+    }, null);
+
+    return NextResponse.json({
+      tracks,
+      filename: null,
+      lastUpdated,
+      source: "supabase",
+      totalTracks: tracks.length,
+    });
+  } catch (error) {
+    console.error("Tracks API error:", error);
+
+    return NextResponse.json(
+      { error: "Failed to load track data." },
+      { status: 500 },
+    );
+  }
 }
