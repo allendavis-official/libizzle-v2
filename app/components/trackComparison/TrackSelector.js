@@ -165,7 +165,7 @@ export default function TrackSelector({
                 <Search className="mx-auto mb-2 h-6 w-6 text-gray-600" />
 
                 <p className="text-sm text-gray-400">
-                  No tracks found matching "{searchTerm}"
+                  No tracks found matching &quot;{searchTerm}&quot;
                 </p>
 
                 <p className="mt-1 text-xs text-gray-600">

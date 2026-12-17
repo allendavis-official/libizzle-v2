@@ -1,4 +1,3 @@
-
 import {
   Users,
   Play,
@@ -32,7 +31,6 @@ export default function ArtistsTab({
 
   return (
     <div className="space-y-5 sm:space-y-7">
-
       {/* Section heading */}
       <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -127,7 +125,6 @@ export default function ArtistsTab({
       {/* Artist cards */}
       {sortedArtists.length > 0 ? (
         <section className="grid grid-cols-1 gap-3 sm:gap-4">
-
           {sortedArtists.map((artist, index) => (
             <article
               key={artist.url || artist.artist_name || index}
@@ -147,7 +144,6 @@ export default function ArtistsTab({
               className="group cursor-pointer rounded-2xl border border-white/[0.07] bg-[#101827] p-3.5 transition-all duration-200 hover:border-violet-500/25 hover:bg-[#131e31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/50 sm:p-5"
             >
               <div className="flex items-center gap-3 sm:gap-5">
-
                 {/* Rank */}
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-blue-600 text-xs font-extrabold text-white shadow-lg shadow-violet-950/20 sm:h-12 sm:w-12 sm:text-base">
                   #{index + 1}
@@ -168,7 +164,6 @@ export default function ArtistsTab({
                   </h3>
 
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-400 sm:gap-x-5 sm:text-xs">
-
                     <span className="flex items-center gap-1.5">
                       <Users className="h-3.5 w-3.5 shrink-0 text-blue-400" />
                       <span className="font-medium text-slate-300">
@@ -229,7 +224,8 @@ export default function ArtistsTab({
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3 sm:hidden">
                 <span className="flex min-w-0 items-center gap-1.5 truncate text-[11px] text-slate-400">
                   <BarChart3 className="h-3.5 w-3.5 shrink-0 text-violet-400" />
-                  {formatNumber(artist.monthly_listeners || 0)} monthly listeners
+                  {formatNumber(artist.monthly_listeners || 0)} monthly
+                  listeners
                 </span>
 
                 <a
@@ -245,7 +241,6 @@ export default function ArtistsTab({
               </div>
             </article>
           ))}
-
         </section>
       ) : (
         /* Empty state */
@@ -259,8 +254,8 @@ export default function ArtistsTab({
           </h3>
 
           <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
-            We couldn't find any artists matching "{searchTerm}". Try another
-            search.
+            We couldn&apos;t find any artists matching &quot;{searchTerm}&quot;.
+            Try another search.
           </p>
 
           <button

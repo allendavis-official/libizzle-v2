@@ -226,7 +226,7 @@ export default function OverviewTab({
       <section>
         <div className="mb-3">
           <h2 className="text-sm font-bold text-white sm:text-base">
-            What's happening
+            What&apos;s happening
           </h2>
           <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
             The names and sounds getting attention
